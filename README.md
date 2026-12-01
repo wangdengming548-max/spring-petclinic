@@ -1,3 +1,34 @@
+# Spring Petclinic · 数据库就绪检查
+
+基于 [Spring Petclinic](https://github.com/spring-projects/spring-petclinic/tree/6b2ad3e46f086bcafdb102314a605e837f582e1e) 的本地运维测试练习，沿用 Apache 2.0 许可。诊所、宠物及主人登记来自上游。此版本在 AI 辅助下增加数据库就绪接口、两条 MockMvc 用例，并在 Windows 本机验证。
+
+## Windows PowerShell
+
+安装 JDK 17 与 Git，首次构建需要联网。在仓库根目录运行以下命令。Maven Wrapper 会选用项目指定的 Maven。
+
+~~~
+.\mvnw.cmd -B -ntp package
+$jar = Get-ChildItem .\target\spring-petclinic-*.jar | Select-Object -First 1
+java -jar $jar.FullName --server.address=127.0.0.1 --server.port=8081
+~~~
+
+打开 <http://127.0.0.1:8081/owners/find>，按姓氏 Davis 查找主人。另开终端执行以下命令。默认 H2 为内存数据库，重启会重新载入样例。
+
+~~~
+curl.exe -i http://127.0.0.1:8081/ops/ready
+~~~
+
+控制器执行 `SELECT 1`。本机 H2 可用时实际返回 HTTP 200，JSON 中 `status` 与 `database` 均为 `UP`。两条新增测试模拟正常查询和数据库异常，后者断言 HTTP 503 及 `DOWN`。完整打包发现 83 项，79 项通过、4 项容器相关测试跳过。源码位于 `src/main/java/org/springframework/samples/petclinic/ops`，测试位于对应的 `src/test/java` 目录。
+
+若 Testcontainers 在 Windows 报 `InvalidPathException` 且日志指向带双引号的 PATH 项，可仅在当前终端执行下面一行，再运行打包命令。前台服务按 Ctrl+C 停止。
+
+~~~
+$env:Path = (($env:Path -split ';' | Where-Object { $_ -notmatch '"' }) -join ';')
+~~~
+
+---
+
+<!-- upstream-readme -->
 # Spring PetClinic Sample Application [![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml)[![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/gradle-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/gradle-build.yml)
 
 [![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/spring-projects/spring-petclinic) [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=7517918)
